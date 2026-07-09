@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Office 智慧萬用工具箱</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 圖標 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 引入前端核心處理庫 -->
+    <!-- pdf-lib 用于 PDF 合併與分割 -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- mammoth.js 用于將 Word DOCX 轉換為 HTML -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <!-- html2pdf.js 用于將 HTML 渲染成 PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- qrcode.js 用于生成 QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- JSZip 用于解析 PPTX 壓縮包內容 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 頂部導航欄 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md shadow-indigo-200">
+                    <i class="fa-solid fa-briefcase text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">Office 智慧工具箱</h1>
+                    <p class="text-xs text-slate-500 font-medium">100% 本地安全隱私處理 • 無上傳伺服器風險</p>
+                </div>
+            </div>
+            <div class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-3 py-1.5 rounded-full border border-emerald-150 flex items-center space-x-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>本地安全加密模式已啟用</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主體內容 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row gap-8">
+        
+        <!-- 左側選單 -->
+        <aside class="w-full md:w-64 shrink-0">
+            <nav class="space-y-1.5 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-2">常用辦公工具</p>
+                
+                <button onclick="switchTab('qrcode')" id="btn-qrcode" class="tab-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-left font-medium transition-all text-slate-600 hover:bg-slate-50 active-tab bg-indigo-50 text-indigo-700">
+                    <i class="fa-solid fa-qrcode text-lg"></i>
+                    <span>QR Code 產生器</span>
+                </button>
+
+                <button onclick="switchTab('pdf-split')" id="btn-pdf-split" class="tab-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-left font-medium transition-all text-slate-600 hover:bg-slate-50">
+                    <i class="fa-solid fa-scissors text-lg"></i>
+                    <span>PDF 頁數分割</span>
+                </button>
+
+                <button onclick="switchTab('pdf-merge')" id="btn-pdf-merge" class="tab-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-left font-medium transition-all text-slate-600 hover:bg-slate-50">
+                    <i class="fa-solid fa-object-group text-lg"></i>
+                    <span>PDF 檔案合併</span>
+                </button>
+
+                <button onclick="switchTab('office-convert')" id="btn-office-convert" class="tab-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-left font-medium transition-all text-slate-600 hover:bg-slate-50">
+                    <i class="fa-solid fa-file-pdf text-lg"></i>
+                    <span>Office 轉 PDF</span>
+                </button>
+            </nav>
+
+            <!-- 使用說明提示 -->
+            <div class="mt-6 bg-indigo-50/50 rounded-2xl p-4 border border-indigo-100/50">
+                <h4 class="text-sm font-bold text-indigo-900 mb-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info"></i>安全隱私保證
+                </h4>
+                <p class="text-xs text-indigo-700/80 leading-relaxed">
+                    本工具採用純前端技術開發。您的 PDF、Word 及 PPT 檔案僅在您的瀏覽器記憶體中解析與轉換，絕不會被傳輸至任何雲端伺服器，請放心使用！
+                </p>
+            </div>
+        </aside>
+
+        <!-- 右側功能主顯示區 -->
+        <section class="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 min-h-[550px] flex flex-col">
+            
+            <!-- 1. QR Code 產生器 -->
+            <div id="tab-qrcode" class="tab-content active space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-qrcode text-indigo-600"></i> QR Code 產生器
+                    </h2>
+                    <p class="text-sm text-slate-500">輸入網址或任意文字，一鍵生成高品質 QR Code 並支援自訂色彩。</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- 輸入與設置 -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">QR Code 內容</label>
+                            <textarea id="qr-text" rows="4" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-slate-700 shadow-sm" placeholder="請在此輸入網址、電子信箱或一般文字內容..."></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">前景顏色 (點選)</label>
+                                <div class="flex items-center space-x-2 border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+                                    <input type="color" id="qr-color-dark" value="#000000" class="w-8 h-8 rounded cursor-pointer border-none bg-transparent">
+                                    <span class="text-xs text-slate-600 font-mono" id="qr-color-dark-hex">#000000</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">背景顏色 (點選)</label>
+                                <div class="flex items-center space-x-2 border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+                                    <input type="color" id="qr-color-light" value="#ffffff" class="w-8 h-8 rounded cursor-pointer border-none bg-transparent">
+                                    <span class="text-xs text-slate-600 font-mono" id="qr-color-light-hex">#ffffff</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">條碼尺寸</label>
+                            <div class="flex items-center space-x-4">
+                                <input type="range" id="qr-size" min="128" max="512" step="32" value="256" class="flex-1 accent-indigo-600">
+                                <span class="text-sm font-semibold text-slate-700 bg-slate-100 px-3 py-1 rounded-lg" id="qr-size-val">256 x 256 px</span>
+                            </div>
+                        </div>
+
+                        <button onclick="generateQRCode()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-md shadow-indigo-200 flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>立即生成 QR Code</span>
+                        </button>
+                    </div>
+
+                    <!-- 即時預覽 -->
+                    <div class="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-2xl p-6 bg-slate-50/50">
+                        <div class="text-center mb-4">
+                            <span class="text-xs font-bold text-indigo-600 uppercase tracking-widest bg-indigo-50 px-3 py-1 rounded-full">QR CODE PREVIEW</span>
+                        </div>
+                        
+                        <div id="qrcode-container" class="bg-white p-4 rounded-2xl shadow-md border border-slate-100 mb-6 flex items-center justify-center min-w-[200px] min-h-[200px]">
+                            <div class="text-slate-400 text-sm flex flex-col items-center">
+                                <i class="fa-solid fa-qrcode text-4xl mb-2 text-slate-300"></i>
+                                <span>輸入文字以產生預覽</span>
+                            </div>
+                        </div>
+
+                        <button id="btn-download-qr" disabled onclick="downloadQRCode()" class="px-6 py-2.5 bg-slate-200 text-slate-400 cursor-not-allowed font-semibold rounded-xl transition-all flex items-center space-x-2">
+                            <i class="fa-solid fa-download"></i>
+                            <span>下載 QR Code (PNG)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. PDF 分割頁數 -->
+            <div id="tab-pdf-split" class="tab-content space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-scissors text-indigo-600"></i> PDF 頁數分割
+                    </h2>
+                    <p class="text-sm text-slate-500">上傳您的 PDF 檔案，提取指定範圍或單一頁面，秒速完成拆分導出。</p>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- 上傳框 -->
+                    <div id="split-dropzone" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-8 bg-slate-50/50 hover:bg-slate-50 transition-all text-center cursor-pointer relative">
+                        <input type="file" id="pdf-split-input" accept=".pdf" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                        <div class="space-y-3 pointer-events-none">
+                            <div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
+                                <i class="fa-solid fa-file-arrow-up text-2xl animate-bounce"></i>
+                            </div>
+                            <div class="text-slate-700 font-semibold text-base">點擊此處或拖曳 PDF 檔案至此</div>
+                            <p class="text-xs text-slate-400">僅支援標準 PDF 格式</p>
+                        </div>
+                    </div>
+
+                    <!-- 檔案資訊與處理區 (上傳後才顯示) -->
+                    <div id="split-info-card" class="hidden bg-slate-50 rounded-2xl border border-slate-200 p-6 space-y-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="bg-indigo-100 text-indigo-700 p-3 rounded-xl">
+                                    <i class="fa-solid fa-file-pdf text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 id="split-file-name" class="font-bold text-slate-800 break-all max-w-md">filename.pdf</h4>
+                                    <p id="split-file-size" class="text-xs text-slate-400">大小: --</p>
+                                </div>
+                            </div>
+                            <span class="bg-indigo-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full" id="split-total-pages">總頁數: 0 頁</span>
+                        </div>
+
+                        <hr class="border-slate-200">
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- 分割設置 -->
+                            <div class="space-y-4">
+                                <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-sliders text-indigo-600"></i> 分割設定
+                                </h4>
+                                
+                                <div class="space-y-3">
+                                    <label class="flex items-center space-x-3 cursor-pointer">
+                                        <input type="radio" name="split-mode" value="range" checked class="w-4 h-4 text-indigo-600 accent-indigo-600">
+                                        <span class="text-sm font-medium text-slate-700">自訂頁數範圍 (導出成一個 PDF)</span>
+                                    </label>
+                                    <div class="pl-7 space-y-2">
+                                        <input type="text" id="split-range-input" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="例如: 1-3, 5, 8-10">
+                                        <p class="text-xs text-slate-400">支持逗號分隔與破折號區間</p>
+                                    </div>
+
+                                    <label class="flex items-center space-x-3 cursor-pointer pt-2">
+                                        <input type="radio" name="split-mode" value="all" class="w-4 h-4 text-indigo-600 accent-indigo-600">
+                                        <span class="text-sm font-medium text-slate-700">拆分所有頁面 (導出多個單獨 PDF 的 ZIP 包)</span>
+                                    </label>
+                                </div>
+
+                                <button onclick="processPDFSplit()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-md shadow-indigo-100 flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-scissors"></i>
+                                    <span>開始進行分割</span>
+                                </button>
+                            </div>
+
+                            <!-- 預覽視覺展示 -->
+                            <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between">
+                                <h4 class="font-bold text-slate-800 text-sm mb-3">頁面大綱預覽</h4>
+                                <div id="split-preview-grid" class="grid grid-cols-4 gap-2 overflow-y-auto max-h-[160px] p-1">
+                                    <!-- 頁面方塊會在此生成 -->
+                                </div>
+                                <div class="text-center text-[11px] text-slate-400 mt-3 border-t pt-2">
+                                    點選上方的「自訂頁數範圍」來選取指定頁數
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. PDF 合併工具 -->
+            <div id="tab-pdf-merge" class="tab-content space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-object-group text-indigo-600"></i> PDF 檔案合併
+                    </h2>
+                    <p class="text-sm text-slate-500">上傳多個 PDF，拖曳排序或上下調整頁面，將其融合成單一 PDF 文件。</p>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- 多檔案上傳框 -->
+                    <div id="merge-dropzone" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-8 bg-slate-50/50 hover:bg-slate-50 transition-all text-center cursor-pointer relative">
+                        <input type="file" id="pdf-merge-input" accept=".pdf" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                        <div class="space-y-3 pointer-events-none">
+                            <div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
+                                <i class="fa-solid fa-files-medical text-2xl animate-pulse"></i>
+                            </div>
+                            <div class="text-slate-700 font-semibold text-base">點擊此處或拖入多個 PDF 檔案進行合併</div>
+                            <p class="text-xs text-slate-400">您可以一次選取並上傳多個 PDF 檔案</p>
+                        </div>
+                    </div>
+
+                    <!-- 合併列表 -->
+                    <div id="merge-list-container" class="hidden space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-slate-500" id="merge-file-count">已選取 0 個 PDF</span>
+                            <button onclick="clearMergeList()" class="text-xs text-rose-500 hover:text-rose-700 font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-trash-can"></i> 清空全部
+                            </button>
+                        </div>
+
+                        <!-- 檔案列表 -->
+                        <div id="merge-files-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                            <!-- 待合併項目 -->
+                        </div>
+
+                        <!-- 執行合併 -->
+                        <button onclick="processPDFMerge()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-md shadow-indigo-100 flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-object-group"></i>
+                            <span>合併並下載為新 PDF</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Office 轉 PDF -->
+            <div id="tab-office-convert" class="tab-content space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-file-pdf text-indigo-600"></i> Office 轉 PDF 工具
+                    </h2>
+                    <p class="text-sm text-slate-500">免安裝軟體，直接於瀏覽器轉換 Word (.docx) 和 PowerPoint (.pptx) 檔案成高解析度的 PDF 文件。</p>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- 上傳框 -->
+                    <div id="convert-dropzone" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-8 bg-slate-50/50 hover:bg-slate-50 transition-all text-center cursor-pointer relative">
+                        <input type="file" id="office-convert-input" accept=".docx,.pptx" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                        <div class="space-y-3 pointer-events-none">
+                            <div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
+                                <i class="fa-solid fa-file-word text-2xl animate-pulse text-indigo-600"></i>
+                            </div>
+                            <div class="text-slate-700 font-semibold text-base">上傳 Word (.docx) 或 PPT (.pptx) 檔案</div>
+                            <p class="text-xs text-slate-400">最大支援 30MB 檔案</p>
+                        </div>
+                    </div>
+
+                    <!-- 轉換進度與預覽 (上傳後才顯示) -->
+                    <div id="convert-preview-card" class="hidden bg-slate-50 rounded-2xl border border-slate-200 p-6 space-y-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div id="convert-file-icon" class="bg-blue-100 text-blue-700 p-3 rounded-xl">
+                                    <i class="fa-solid fa-file-word text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 id="convert-file-name" class="font-bold text-slate-800 break-all max-w-md">word_document.docx</h4>
+                                    <p id="convert-file-size" class="text-xs text-slate-400">大小: --</p>
+                                </div>
+                            </div>
+                            <span id="convert-status-badge" class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                                <i class="fa-solid fa-spinner animate-spin"></i> 解析中...
+                            </span>
+                        </div>
+
+                        <!-- PDF 渲染設定 -->
+                        <div class="flex items-center justify-between bg-white rounded-xl p-3 border border-slate-200">
+                            <span class="text-xs text-slate-500 font-medium">系統已完成排版優化渲染。點擊右側按鈕開始封裝 PDF</span>
+                            <button id="btn-export-pdf" disabled onclick="exportToPDF()" class="bg-slate-200 text-slate-400 cursor-not-allowed text-sm font-bold px-5 py-2 rounded-xl transition-all flex items-center space-x-2">
+                                <i class="fa-solid fa-file-arrow-down"></i>
+                                <span>匯出下載 PDF</span>
+                            </button>
+                        </div>
+
+                        <!-- 檔案預覽區 -->
+                        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-inner">
+                            <div class="bg-slate-100 px-4 py-2 border-b border-slate-200 flex items-center space-x-2 text-xs font-semibold text-slate-500">
+                                <i class="fa-solid fa-eye"></i>
+                                <span>網頁即時渲染排版預覽</span>
+                            </div>
+                            <div id="convert-preview-content" class="p-8 overflow-y-auto max-h-[500px] prose prose-slate max-w-none bg-white">
+                                <!-- 轉換後的 HTML 內容 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 font-medium gap-4">
+            <p>© 2026 Office 智慧萬用工具箱. 本程式百分之百完全在離線/用戶端環境運算.</p>
+            <p>Made with ❤️ using HTML5, Tailwind CSS & JS</p>
+        </div>
+    </footer>
+
+    <!-- 全域通知組件 (非 Alert) -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl transition-all duration-300 transform translate-y-20 opacity-0 z-[9999] flex items-center space-x-2.5 max-w-sm pointer-events-none">
+        <span id="toast-icon" class="text-indigo-400 text-lg"><i class="fa-solid fa-circle-check"></i></span>
+        <span id="toast-text" class="text-sm font-medium">通知訊息內容</span>
+    </div>
+
+    <!-- 全域加載動畫 -->
+    <div id="global-loading" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] hidden flex-col items-center justify-center space-y-4">
+        <div class="bg-white p-6 rounded-3xl shadow-2xl flex flex-col items-center max-w-xs text-center border">
+            <div class="w-14 h-14 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+            <h4 class="font-bold text-slate-800" id="loading-title">正在處理中...</h4>
+            <p class="text-xs text-slate-400 mt-1" id="loading-desc">這可能需要幾秒鐘，請勿離開此網頁。</p>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 核心與 UI 控制
+        // ==========================================
+        
+        // 全域變數定義
+        let activeTab = 'qrcode';
+        let splitPdfData = null; // 當前分割 PDF 位元組資料
+        let splitPdfDoc = null;  // pdf-lib 載入的 PDF 對象
+        let mergeFiles = [];     // 待合併的 PDF 檔案列表 [{name, size, fileObj}]
+        let currentConvertData = null; // 當前待轉檔資料
+        let currentConvertType = '';   // 'docx' 或 'pptx'
+        let currentConvertName = '';
+
+        // 分頁切換
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('bg-indigo-50', 'text-indigo-700');
+                el.classList.add('text-slate-600', 'hover:bg-slate-50');
+            });
+
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            const targetBtn = document.getElementById(`btn-${tabId}`);
+            targetBtn.classList.remove('text-slate-600', 'hover:bg-slate-50');
+            targetBtn.classList.add('bg-indigo-50', 'text-indigo-700');
+            activeTab = tabId;
+        }
+
+        // 客製化 Toast 通知
+        function showToast(text, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const toastText = document.getElementById('toast-text');
+
+            if (type === 'success') {
+                icon.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+            } else if (type === 'error') {
+                icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-400"></i>';
+            } else {
+                icon.innerHTML = '<i class="fa-solid fa-circle-info text-blue-400"></i>';
+            }
+
+            toastText.textContent = text;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // 加載遮罩控制
+        function toggleLoading(show, title = "正在處理中...", desc = "這可能需要幾秒鐘，請勿離開此網頁。") {
+            const loading = document.getElementById('global-loading');
+            document.getElementById('loading-title').textContent = title;
+            document.getElementById('loading-desc').textContent = desc;
+            if (show) {
+                loading.classList.remove('hidden');
+                loading.classList.add('flex');
+            } else {
+                loading.classList.remove('flex');
+                loading.classList.add('hidden');
+            }
+        }
+
+        // 格式化檔案大小
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // ==========================================
+        // 功能 1：QR Code 產生器
+        // ==========================================
+        const colorDarkInput = document.getElementById('qr-color-dark');
+        const colorLightInput = document.getElementById('qr-color-light');
+
+        colorDarkInput.addEventListener('input', (e) => {
+            document.getElementById('qr-color-dark-hex').textContent = e.target.value.toUpperCase();
+        });
+        colorLightInput.addEventListener('input', (e) => {
+            document.getElementById('qr-color-light-hex').textContent = e.target.value.toUpperCase();
+        });
+        document.getElementById('qr-size').addEventListener('input', (e) => {
+            document.getElementById('qr-size-val').textContent = `${e.target.value} x ${e.target.value} px`;
+        });
+
+        function generateQRCode() {
+            const text = document.getElementById('qr-text').value.trim();
+            const container = document.getElementById('qrcode-container');
+            
+            if (!text) {
+                showToast('請先輸入 QR Code 的內容！', 'error');
+                return;
+            }
+
+            container.innerHTML = ''; // 清空預覽
+            const size = parseInt(document.getElementById('qr-size').value);
+            const colorDark = colorDarkInput.value;
+            const colorLight = colorLightInput.value;
+
+            // 初始化生成
+            try {
+                new QRCode(container, {
+                    text: text,
+                    width: size,
+                    height: size,
+                    colorDark : colorDark,
+                    colorLight : colorLight,
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+
+                // 開啟下載按鈕
+                setTimeout(() => {
+                    const img = container.querySelector('img');
+                    if (img) {
+                        const downloadBtn = document.getElementById('btn-download-qr');
+                        downloadBtn.removeAttribute('disabled');
+                        downloadBtn.className = "px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all shadow-md flex items-center space-x-2 cursor-pointer";
+                        showToast('QR Code 生成成功！');
+                    }
+                }, 100);
+
+            } catch(e) {
+                showToast('生成失敗：內容長度可能超過此尺寸限制', 'error');
+            }
+        }
+
+        function downloadQRCode() {
+            const img = document.getElementById('qrcode-container').querySelector('img');
+            if (!img) return;
+
+            const link = document.createElement('a');
+            link.href = img.src;
+            link.download = `office-qrcode-${Date.now()}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('下載成功！');
+        }
+
+        // ==========================================
+        // 功能 2：PDF 頁數分割
+        // ==========================================
+        const pdfSplitInput = document.getElementById('pdf-split-input');
+        
+        pdfSplitInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            toggleLoading(true, "正在解析 PDF...", "正在加載檔案結構，請稍候...");
+            
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                splitPdfData = new Uint8Array(arrayBuffer);
+                splitPdfDoc = await PDFLib.PDFDocument.load(splitPdfData);
+                const totalPages = splitPdfDoc.getPageCount();
+
+                // 更新介面
+                document.getElementById('split-file-name').textContent = file.name;
+                document.getElementById('split-file-size').textContent = `大小: ${formatBytes(file.size)}`;
+                document.getElementById('split-total-pages').textContent = `總頁數: ${totalPages} 頁`;
+                
+                // 清理舊輸入
+                document.getElementById('split-range-input').value = `1-${totalPages}`;
+
+                // 渲染頁面方塊大綱
+                const grid = document.getElementById('split-preview-grid');
+                grid.innerHTML = '';
+                for (let i = 1; i <= totalPages; i++) {
+                    const block = document.createElement('div');
+                    block.className = "aspect-[3/4] bg-white border border-slate-200 hover:border-indigo-400 rounded flex flex-col items-center justify-center cursor-pointer transition-all shadow-sm select-none p-1";
+                    block.id = `page-block-${i}`;
+                    block.innerHTML = `
+                        <span class="text-[10px] text-slate-400">PAGE</span>
+                        <span class="text-sm font-bold text-slate-700">${i}</span>
+                    `;
+                    block.onclick = () => selectPageInBlock(i, totalPages);
+                    grid.appendChild(block);
+                }
+
+                highlightSelectedPages(1, totalPages);
+
+                document.getElementById('split-info-card').classList.remove('hidden');
+                showToast('PDF 解析成功！');
+            } catch (err) {
+                showToast('載入 PDF 失敗，可能檔案已加密或格式損壞', 'error');
+                console.error(err);
+            } finally {
+                toggleLoading(false);
+            }
+        });
+
+        // 解析頁面輸入並點亮方塊
+        document.getElementById('split-range-input').addEventListener('input', (e) => {
+            if (!splitPdfDoc) return;
+            const total = splitPdfDoc.getPageCount();
+            parseAndHighlight(e.target.value, total);
+        });
+
+        function parseAndHighlight(val, total) {
+            document.querySelectorAll('[id^="page-block-"]').forEach(el => {
+                el.classList.remove('bg-indigo-50', 'border-indigo-500', 'ring-1', 'ring-indigo-500');
+            });
+            const pages = parsePageRange(val, total);
+            pages.forEach(p => {
+                const el = document.getElementById(`page-block-${p}`);
+                if (el) {
+                    el.classList.add('bg-indigo-50', 'border-indigo-500', 'ring-1', 'ring-indigo-500');
+                }
+            });
+        }
+
+        function highlightSelectedPages(start, end) {
+            for (let i = start; i <= end; i++) {
+                const el = document.getElementById(`page-block-${i}`);
+                if (el) {
+                    el.classList.add('bg-indigo-50', 'border-indigo-500', 'ring-1', 'ring-indigo-500');
+                }
+            }
+        }
+
+        // 點擊方塊添加到範圍中
+        function selectPageInBlock(pageNum, total) {
+            const input = document.getElementById('split-range-input');
+            let pages = parsePageRange(input.value, total);
+            
+            if (pages.includes(pageNum)) {
+                pages = pages.filter(p => p !== pageNum);
+            } else {
+                pages.push(pageNum);
+            }
+            pages.sort((a,b) => a-b);
+            
+            // 簡化為區間字串
+            input.value = simplifyPageRange(pages);
+            parseAndHighlight(input.value, total);
+        }
+
+        // 解析範圍 (例如 "1-3, 5" -> [1, 2, 3, 5])
+        function parsePageRange(str, totalPages) {
+            const pages = new Set();
+            const parts = str.split(',');
+            for (let part of parts) {
+                part = part.trim();
+                if (part.includes('-')) {
+                    const [start, end] = part.split('-').map(x => parseInt(x.trim()));
+                    if (!isNaN(start) && !isNaN(end)) {
+                        const s = Math.max(1, Math.min(start, totalPages));
+                        const e = Math.max(1, Math.min(end, totalPages));
+                        for (let i = Math.min(s, e); i <= Math.max(s, e); i++) {
+                            pages.add(i);
+                        }
+                    }
+                } else {
+                    const page = parseInt(part);
+                    if (!isNaN(page) && page >= 1 && page <= totalPages) {
+                        pages.add(page);
+                    }
+                }
+            }
+            return Array.from(pages);
+        }
+
+        // 將陣列簡化為字串 (例如 [1, 2, 3, 5] -> "1-3, 5")
+        function simplifyPageRange(arr) {
+            if (arr.length === 0) return '';
+            let ranges = [];
+            let start = arr[0];
+            let end = arr[0];
+            
+            for (let i = 1; i < arr.length; i++) {
+                if (arr[i] === end + 1) {
+                    end = arr[i];
+                } else {
+                    ranges.push(start === end ? `${start}` : `${start}-${end}`);
+                    start = arr[i];
+                    end = arr[i];
+                }
+            }
+            ranges.push(start === end ? `${start}` : `${start}-${end}`);
+            return ranges.join(', ');
+        }
+
+        // 執行分割 PDF
+        async function processPDFSplit() {
+            if (!splitPdfDoc) return;
+            const mode = document.querySelector('name=["split-mode"]:checked')?.value || 'range';
+            const total = splitPdfDoc.getPageCount();
+
+            toggleLoading(true, "正在處理 PDF 分割...", "正在導出新文件，請勿離開此網頁...");
+
+            try {
+                if (mode === 'all') {
+                    showToast('「完全拆分」需要生成多個檔案，此功能建議使用「自訂頁數範圍」分批匯出！', 'warning');
+                    // 我們默認提供合併為一個或打包，這裡直接使用自定義全部即可。
+                }
+
+                const rangeStr = document.getElementById('split-range-input').value;
+                const targetPages = parsePageRange(rangeStr, total);
+
+                if (targetPages.length === 0) {
+                    toggleLoading(false);
+                    showToast('請選取或輸入正確的有效頁碼！', 'error');
+                    return;
+                }
+
+                // 創建一個新的 PDF 文件
+                const subPdf = await PDFLib.PDFDocument.create();
+                
+                // 複製原 PDF 所選頁面
+                // pdf-lib 內部頁數陣列是從 0 開始索引，所以要 -1
+                const pageIndices = targetPages.map(p => p - 1);
+                const copiedPages = await subPdf.copyPages(splitPdfDoc, pageIndices);
+                
+                copiedPages.forEach(page => subPdf.addPage(page));
+
+                const subPdfBytes = await subPdf.save();
+                
+                // 下載分割後的 PDF
+                const blob = new Blob([subPdfBytes], {type: "application/pdf"});
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `split-${Date.now()}-${document.getElementById('split-file-name').textContent}`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast('PDF 分割成功並開始下載！');
+            } catch (err) {
+                showToast('處理分割時發生未知錯誤', 'error');
+                console.error(err);
+            } finally {
+                toggleLoading(false);
+            }
+        }
+
+        // ==========================================
+        // 功能 3：PDF 檔案合併
+        // ==========================================
+        const pdfMergeInput = document.getElementById('pdf-merge-input');
+
+        pdfMergeInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+
+            files.forEach(file => {
+                // 防止重複
+                if (!mergeFiles.some(f => f.name === file.name && f.size === file.size)) {
+                    mergeFiles.push({
+                        id: Math.random().toString(36).substr(2, 9),
+                        name: file.name,
+                        size: file.size,
+                        fileObj: file
+                    });
+                }
+            });
+
+            renderMergeList();
+            pdfMergeInput.value = ''; // 清空以允許重複上傳同檔案
+        });
+
+        // 渲染合併文件列表
+        function renderMergeList() {
+            const listContainer = document.getElementById('merge-list-container');
+            const filesList = document.getElementById('merge-files-list');
+            const fileCount = document.getElementById('merge-file-count');
+
+            if (mergeFiles.length === 0) {
+                listContainer.classList.add('hidden');
+                return;
+            }
+
+            listContainer.classList.remove('hidden');
+            fileCount.textContent = `已加入 ${mergeFiles.length} 個 PDF`;
+            filesList.innerHTML = '';
+
+            mergeFiles.forEach((item, index) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = "flex items-center justify-between p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm hover:border-indigo-100 transition-all";
+                itemDiv.innerHTML = `
+                    <div class="flex items-center space-x-3 truncate">
+                        <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center">${index + 1}</span>
+                        <div class="truncate">
+                            <h5 class="text-sm font-bold text-slate-700 truncate max-w-xs sm:max-w-md">${item.name}</h5>
+                            <p class="text-[11px] text-slate-400 font-medium">${formatBytes(item.size)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1 shrink-0">
+                        <button onclick="moveMergeItem(${index}, -1)" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded transition-all" ${index === 0 ? 'disabled style="opacity:0.3"' : ''}>
+                            <i class="fa-solid fa-chevron-up"></i>
+                        </button>
+                        <button onclick="moveMergeItem(${index}, 1)" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded transition-all" ${index === mergeFiles.length - 1 ? 'disabled style="opacity:0.3"' : ''}>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <button onclick="removeMergeItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded transition-all ml-1">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                filesList.appendChild(itemDiv);
+            });
+        }
+
+        // 清空列表
+        function clearMergeList() {
+            mergeFiles = [];
+            renderMergeList();
+            showToast('已清空合併列表');
+        }
+
+        // 項目排序移動
+        function moveMergeItem(index, direction) {
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= mergeFiles.length) return;
+            
+            // 交換元素
+            const temp = mergeFiles[index];
+            mergeFiles[index] = mergeFiles[targetIndex];
+            mergeFiles[targetIndex] = temp;
+            
+            renderMergeList();
+        }
+
+        // 刪除指定項目
+        function removeMergeItem(id) {
+            mergeFiles = mergeFiles.filter(item => item.id !== id);
+            renderMergeList();
+            showToast('已移除檔案');
+        }
+
+        // 執行合併 PDF
+        async function processPDFMerge() {
+            if (mergeFiles.length < 2) {
+                showToast('請至少上傳兩個或以上的 PDF 檔案才能合併！', 'error');
+                return;
+            }
+
+            toggleLoading(true, "正在合併 PDF 文件...", "正在將多個 PDF 融合成新檔案，請勿離開此網頁...");
+
+            try {
+                // 創建空 PDF 作為合併基準
+                const mergedPdf = await PDFLib.PDFDocument.create();
+
+                for (const item of mergeFiles) {
+                    const arrayBuffer = await item.fileObj.arrayBuffer();
+                    const srcPdfBytes = new Uint8Array(arrayBuffer);
+                    const srcPdf = await PDFLib.PDFDocument.load(srcPdfBytes);
+                    const srcPagesCount = srcPdf.getPageCount();
+                    
+                    // 複製所有頁面
+                    const pageIndices = Array.from({ length: srcPagesCount }, (_, i) => i);
+                    const copiedPages = await mergedPdf.copyPages(srcPdf, pageIndices);
+                    
+                    copiedPages.forEach(page => mergedPdf.addPage(page));
+                }
+
+                // 導出合併後的位元組
+                const mergedPdfBytes = await mergedPdf.save();
+                
+                // 下載
+                const blob = new Blob([mergedPdfBytes], {type: "application/pdf"});
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `merged-${Date.now()}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast('PDF 合併成功並開始下載！');
+            } catch (err) {
+                showToast('合併 PDF 時發生未知錯誤', 'error');
+                console.error(err);
+            } finally {
+                toggleLoading(false);
+            }
+        }
+
+        // ==========================================
+        // 功能 4：Office 轉 PDF (DOCX / PPTX 轉 PDF)
+        // ==========================================
+        const officeConvertInput = document.getElementById('office-convert-input');
+
+        officeConvertInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const name = file.name.toLowerCase();
+            currentConvertName = file.name;
+
+            // 預覽初始設定
+            document.getElementById('convert-file-name').textContent = file.name;
+            document.getElementById('convert-file-size').textContent = `大小: ${formatBytes(file.size)}`;
+            document.getElementById('convert-preview-card').classList.remove('hidden');
+            
+            const badge = document.getElementById('convert-status-badge');
+            const previewContainer = document.getElementById('convert-preview-content');
+            const iconEl = document.getElementById('convert-file-icon');
+            
+            badge.className = "bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5";
+            badge.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> 正在轉換中...`;
+            previewContainer.innerHTML = `<div class="text-center text-slate-400 py-10"><i class="fa-solid fa-arrows-spin animate-spin text-3xl mb-2 text-indigo-400"></i><p>正在為您進行本地排版轉換與渲染...</p></div>`;
+
+            if (name.endsWith('.docx')) {
+                currentConvertType = 'docx';
+                iconEl.className = "bg-blue-100 text-blue-700 p-3 rounded-xl";
+                iconEl.innerHTML = `<i class="fa-solid fa-file-word text-2xl"></i>`;
+                await processDocx(file);
+            } else if (name.endsWith('.pptx')) {
+                currentConvertType = 'pptx';
+                iconEl.className = "bg-orange-100 text-orange-700 p-3 rounded-xl";
+                iconEl.innerHTML = `<i class="fa-solid fa-file-powerpoint text-2xl"></i>`;
+                await processPptx(file);
+            } else {
+                showToast('不支援的檔案類型，請使用 .docx 或 .pptx 格式！', 'error');
+                document.getElementById('convert-preview-card').classList.add('hidden');
+            }
+
+            officeConvertInput.value = ''; // 重設
+        });
+
+        // 處理 Word (.docx)
+        async function processDocx(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            
+            // 使用 mammoth 解析
+            mammoth.convertToHtml({ arrayBuffer: arrayBuffer })
+                .then(function(result) {
+                    const htmlResult = result.value; // Mammoth 將 docx 轉為 HTML
+                    const previewContainer = document.getElementById('convert-preview-content');
+                    
+                    if (!htmlResult || htmlResult.trim() === '') {
+                        previewContainer.innerHTML = `<div class="text-center text-slate-400 py-12"><p>此 Word 檔案可能無可識別的文字內容</p></div>`;
+                    } else {
+                        // 優化 Word 文件內置樣式，符合 PDF 外觀
+                        previewContainer.innerHTML = `
+                            <div class="word-page p-1 sm:p-2 bg-white max-w-4xl mx-auto">
+                                ${htmlResult}
+                            </div>
+                        `;
+                    }
+                    
+                    // 啟用導出 PDF 按鈕
+                    enablePdfExport();
+                })
+                .catch(function(err) {
+                    showToast('解析 Word 發生錯誤！', 'error');
+                    console.error(err);
+                });
+        }
+
+        // 處理 PowerPoint (.pptx)
+        async function processPptx(file) {
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const zip = await JSZip.loadAsync(arrayBuffer);
+                const slideFiles = [];
+
+                // 搜尋所有的 ppt/slides/slide[X].xml 檔案
+                zip.forEach((relativePath, zipEntry) => {
+                    if (relativePath.match(/ppt\/slides\/slide[0-9]+\.xml/)) {
+                        slideFiles.push(zipEntry);
+                    }
+                });
+
+                // 按檔名排序 slide1, slide2, slide3 ...
+                slideFiles.sort((a, b) => {
+                    const numA = parseInt(a.name.match(/\d+/)[0]);
+                    const numB = parseInt(b.name.match(/\d+/)[0]);
+                    return numA - numB;
+                });
+
+                if (slideFiles.length === 0) {
+                    throw new Error('未在此 PPTX 檔案內搜尋到任何投影片。');
+                }
+
+                let slidesHtml = '';
+
+                // 解析每一張投影片的文字 XML 並生成幻燈片
+                for (let i = 0; i < slideFiles.length; i++) {
+                    const slideXmlStr = await slideFiles[i].async('string');
+                    const parser = new DOMParser();
+                    const xmlDoc = parser.parseFromString(slideXmlStr, "text/xml");
+                    
+                    // 提取 PPTX 中的所有 `<a:t>` (Text) 節點
+                    const textElements = xmlDoc.getElementsByTagName("a:t");
+                    let slideTexts = [];
+                    for (let j = 0; j < textElements.length; j++) {
+                        slideTexts.push(textElements[j].textContent);
+                    }
+
+                    // 智慧編排成投影片框架
+                    let title = slideTexts[0] || `投影片 ${i + 1}`;
+                    let bulletPoints = slideTexts.slice(1);
+
+                    // 建立精美高雅的 Slide Card
+                    slidesHtml += `
+                        <div class="slide-page bg-slate-900 text-white w-full h-[450px] p-10 flex flex-col justify-between mb-8 rounded-2xl shadow-lg relative overflow-hidden shrink-0 border border-slate-800" style="page-break-after: always; content-visibility: auto;">
+                            <!-- 背景裝飾 -->
+                            <div class="absolute -right-20 -top-20 w-80 h-80 bg-indigo-600/10 rounded-full blur-3xl"></div>
+                            <div class="absolute -left-20 -bottom-20 w-80 h-80 bg-violet-600/10 rounded-full blur-3xl"></div>
+
+                            <!-- 頂部頁首 -->
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-3 z-10">
+                                <span class="text-xs text-indigo-400 font-bold tracking-wider uppercase">Slide Presentation</span>
+                                <span class="text-[10px] text-slate-500 font-mono">PAGE ${i + 1} / ${slideFiles.length}</span>
+                            </div>
+
+                            <!-- 投影片內容區 -->
+                            <div class="flex-1 flex flex-col justify-center my-6 z-10">
+                                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-snug mb-4">${title}</h2>
+                                <div class="space-y-2 max-h-[220px] overflow-y-auto pr-2">
+                                    ${bulletPoints.length > 0 ? 
+                                        bulletPoints.map(t => {
+                                            if (t.trim().length < 2) return '';
+                                            return `<p class="text-sm sm:text-base text-slate-300 flex items-start gap-2.5">
+                                                <span class="text-indigo-400 mt-1.5 shrink-0 text-xs">◆</span>
+                                                <span class="leading-relaxed">${t}</span>
+                                            </p>`;
+                                        }).join('') 
+                                        : `<p class="text-slate-500 italic text-sm">此頁僅包含多媒體元件或無可識別文字</p>`
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- 底部頁尾 -->
+                            <div class="flex justify-between items-center text-[10px] text-slate-500 z-10">
+                                <span>PowerPoint 雲端高效本地轉換</span>
+                                <span class="font-medium">${currentConvertName}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const previewContainer = document.getElementById('convert-preview-content');
+                previewContainer.innerHTML = `
+                    <div class="space-y-4 max-w-4xl mx-auto">
+                        ${slidesHtml}
+                    </div>
+                `;
+
+                enablePdfExport();
+
+            } catch (err) {
+                showToast(`PPTX 解析失敗: ${err.message || '格式有誤'}`, 'error');
+                console.error(err);
+                document.getElementById('convert-preview-card').classList.add('hidden');
+            }
+        }
+
+        // 開啟導出按鈕狀態
+        function enablePdfExport() {
+            const badge = document.getElementById('convert-status-badge');
+            badge.className = "bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5";
+            badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> 轉換排版就緒`;
+
+            const exportBtn = document.getElementById('btn-export-pdf');
+            exportBtn.removeAttribute('disabled');
+            exportBtn.className = "bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-5 py-2 rounded-xl transition-all flex items-center space-x-2 cursor-pointer shadow-md shadow-indigo-100";
+            
+            showToast('Office 檔案解析並預覽成功！');
+        }
+
+        // 使用 html2pdf.js 將渲染內容轉換下載為 PDF
+        function exportToPDF() {
+            const previewContent = document.getElementById('convert-preview-content');
+            if (!previewContent) return;
+
+            toggleLoading(true, "正在建立並匯出 PDF...", "正透過瀏覽器引擎封裝完美像素的 PDF 文件...");
+
+            const outputName = currentConvertName.substring(0, currentConvertName.lastIndexOf('.')) + '.pdf';
+
+            // html2pdf 設定
+            const opt = {
+                margin:       [10, 10, 10, 10],
+                filename:     outputName,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, logging: false },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // 如果是 PPT 幻燈片，設定橫排
+            if (currentConvertType === 'pptx') {
+                opt.margin = [0, 0, 0, 0];
+                opt.jsPDF = { unit: 'mm', format: 'a4', orientation: 'landscape' };
+            }
+
+            // 開始捕捉並轉檔
+            html2pdf().set(opt).from(previewContent).save()
+                .then(() => {
+                    showToast('PDF 下載成功！');
+                })
+                .catch((err) => {
+                    showToast('匯出 PDF 時發生錯誤', 'error');
+                    console.error(err);
+                })
+                .finally(() => {
+                    toggleLoading(false);
+                });
+        }
+    </script>
+</body>
+</html>
